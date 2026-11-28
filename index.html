@@ -3,923 +3,616 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#090e18">
-  <meta name="description" content="RADARESS — информационная карта и лента публичных сообщений Ярославской области.">
-  <title>RADARESS — Информационный радар</title>
-
+  <meta name="theme-color" content="#090e16">
+  <title>RADAR — региональная обстановка</title>
   <link rel="icon" href="https://i.yapx.ru/ec0zX.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-
   <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
     :root {
-      --bg: #090e18;
-      --panel: #101827;
-      --panel2: #141f30;
-      --border: rgba(157, 180, 214, .11);
-      --text: #edf3fc;
-      --muted: #8290a6;
-      --accent: #70a7ff;
-      --green: #55d6a0;
-      --red: #ff6d79;
-      --yellow: #f1c56d;
-      --radius: 17px;
+      color-scheme: dark;
+      --bg:#090e16;
+      --panel:#101824;
+      --panel2:#141f2d;
+      --line:rgba(255,255,255,.075);
+      --text:#edf3fb;
+      --muted:#8391a4;
+      --accent:#70a7ff;
+      --green:#42d6a0;
+      --yellow:#f2bd61;
+      --red:#ff7474;
     }
 
-    * {
-      box-sizing: border-box;
-    }
-
+    * { box-sizing:border-box; }
     body {
-      margin: 0;
-      min-height: 100vh;
-      background: var(--bg);
-      color: var(--text);
-      font-family: Inter, sans-serif;
-      overflow: hidden;
+      margin:0;
+      background:var(--bg);
+      color:var(--text);
+      font-family:Inter,Arial,sans-serif;
+      overflow:hidden;
     }
 
-    button, input {
-      font: inherit;
-    }
-
-    button {
-      cursor: pointer;
-    }
+    button { font:inherit; cursor:pointer; }
 
     .app {
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
+      height:100dvh;
+      display:flex;
+      flex-direction:column;
     }
 
     .topbar {
-      height: 70px;
-      min-height: 70px;
-      padding: 0 25px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: rgba(13, 21, 34, .96);
-      border-bottom: 1px solid var(--border);
-      z-index: 1000;
+      height:68px;
+      min-height:68px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:0 23px;
+      background:rgba(13,20,30,.96);
+      border-bottom:1px solid var(--line);
+      z-index:1000;
     }
 
     .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
+      display:flex;
+      align-items:center;
+      gap:12px;
+      font-weight:800;
+      letter-spacing:2px;
+      font-size:17px;
     }
 
     .brand img {
-      width: 39px;
-      height: 39px;
-      object-fit: cover;
-      border-radius: 12px;
+      width:34px;
+      height:34px;
+      object-fit:contain;
+      border-radius:10px;
     }
 
-    .brand-name {
-      font-size: 17px;
-      font-weight: 800;
-      letter-spacing: 1.5px;
-    }
-
-    .brand-sub {
-      margin-top: 3px;
-      color: var(--muted);
-      font-size: 10px;
-      letter-spacing: 1.1px;
-      text-transform: uppercase;
+    .brand small {
+      display:block;
+      color:var(--muted);
+      font-size:9px;
+      letter-spacing:1.5px;
+      margin-top:3px;
+      font-weight:600;
     }
 
     .top-right {
-      display: flex;
-      align-items: center;
-      gap: 17px;
+      display:flex;
+      align-items:center;
+      gap:17px;
+      color:var(--muted);
+      font-size:12px;
     }
 
-    .connection {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 12px;
-      color: var(--muted);
+    .live {
+      display:flex;
+      align-items:center;
+      gap:8px;
+      color:var(--green);
+      font-weight:700;
     }
 
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--yellow);
-      box-shadow: 0 0 12px currentColor;
-    }
-
-    .dot.online {
-      background: var(--green);
-    }
-
-    .dot.offline {
-      background: var(--red);
-    }
-
-    .clock {
-      color: #b6c4d9;
-      font-size: 13px;
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
+    .live:before {
+      content:"";
+      width:7px;
+      height:7px;
+      background:var(--green);
+      border-radius:50%;
+      box-shadow:0 0 12px var(--green);
     }
 
     .layout {
-      flex: 1;
-      min-height: 0;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 390px;
-    }
-
-    .map-area {
-      position: relative;
-      min-width: 0;
-      background: #101b2a;
-    }
-
-    #map {
-      position: absolute;
-      inset: 0;
-      background: #101b2a;
-    }
-
-    .map-heading {
-      position: absolute;
-      top: 20px;
-      left: 20px;
-      z-index: 500;
-      padding: 13px 16px;
-      border: 1px solid var(--border);
-      border-radius: 13px;
-      background: rgba(13, 21, 34, .92);
-      backdrop-filter: blur(15px);
-      pointer-events: none;
-    }
-
-    .map-heading strong {
-      display: block;
-      font-size: 13px;
-    }
-
-    .map-heading span {
-      display: block;
-      margin-top: 5px;
-      color: var(--muted);
-      font-size: 11px;
-    }
-
-    .map-controls {
-      position: absolute;
-      right: 18px;
-      top: 18px;
-      z-index: 500;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .map-btn {
-      width: 40px;
-      height: 40px;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      background: rgba(13, 21, 34, .94);
-      color: var(--text);
-      font-size: 17px;
-      backdrop-filter: blur(12px);
-    }
-
-    .map-btn:hover {
-      background: #1c2b41;
-    }
-
-    .map-note {
-      position: absolute;
-      bottom: 17px;
-      left: 17px;
-      z-index: 500;
-      max-width: 320px;
-      padding: 10px 13px;
-      border: 1px solid var(--border);
-      border-radius: 11px;
-      background: rgba(13, 21, 34, .91);
-      color: var(--muted);
-      font-size: 10px;
-      line-height: 1.5;
-      pointer-events: none;
+      flex:1;
+      min-height:0;
+      display:grid;
+      grid-template-columns:350px minmax(0,1fr);
     }
 
     .sidebar {
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      background: var(--panel);
-      border-left: 1px solid var(--border);
+      min-height:0;
+      overflow-y:auto;
+      background:var(--panel);
+      border-right:1px solid var(--line);
+      padding:20px;
     }
 
-    .sidebar-header {
-      padding: 22px 20px 17px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .section-title {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .section-title h2 {
-      margin: 0;
-      font-size: 16px;
-      font-weight: 750;
-    }
-
-    .count {
-      min-width: 25px;
-      height: 25px;
-      padding: 0 8px;
-      display: grid;
-      place-items: center;
-      border-radius: 8px;
-      background: rgba(112, 167, 255, .13);
-      color: var(--accent);
-      font-size: 11px;
-      font-weight: 700;
+    .section-label {
+      color:var(--muted);
+      font-size:10px;
+      font-weight:800;
+      letter-spacing:1.5px;
+      text-transform:uppercase;
+      margin-bottom:13px;
     }
 
     .tabs {
-      display: flex;
-      gap: 6px;
-      margin-top: 18px;
-      padding: 4px;
-      border-radius: 11px;
-      background: #0b1320;
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      background:#0b121c;
+      border:1px solid var(--line);
+      padding:4px;
+      border-radius:11px;
+      margin-bottom:22px;
     }
 
     .tab {
-      flex: 1;
-      padding: 9px 5px;
-      border: 0;
-      border-radius: 8px;
-      background: transparent;
-      color: var(--muted);
-      font-size: 11px;
-      font-weight: 600;
-      transition: .2s;
+      padding:10px;
+      color:var(--muted);
+      background:transparent;
+      border:0;
+      border-radius:8px;
+      font-size:12px;
+      font-weight:700;
     }
 
     .tab.active {
-      background: #1b2b42;
-      color: var(--text);
+      background:#1b2b40;
+      color:#fff;
     }
 
-    .search-wrap {
-      padding: 14px 17px 10px;
+    .summary {
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:10px;
+      margin-bottom:24px;
     }
 
-    .search {
-      width: 100%;
-      padding: 12px 13px;
-      border: 1px solid var(--border);
-      border-radius: 11px;
-      outline: none;
-      background: #0b1320;
-      color: var(--text);
-      font-size: 12px;
+    .stat {
+      background:var(--panel2);
+      border:1px solid var(--line);
+      border-radius:13px;
+      padding:15px;
     }
 
-    .search:focus {
-      border-color: rgba(112, 167, 255, .55);
+    .stat span {
+      display:block;
+      color:var(--muted);
+      font-size:10px;
+      margin-bottom:10px;
     }
 
-    .search::placeholder {
-      color: #66748a;
+    .stat strong {
+      font-size:25px;
+      font-weight:800;
+    }
+
+    .stat small {
+      color:var(--muted);
+      font-size:10px;
+      margin-left:5px;
+    }
+
+    .region-list {
+      display:flex;
+      flex-direction:column;
+      gap:7px;
+      margin-bottom:25px;
+    }
+
+    .region {
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:12px;
+      background:rgba(255,255,255,.025);
+      border:1px solid var(--line);
+      border-radius:10px;
+      font-size:12px;
+    }
+
+    .region-left {
+      display:flex;
+      align-items:center;
+      gap:10px;
+    }
+
+    .dot {
+      width:8px;
+      height:8px;
+      border-radius:50%;
+      background:var(--green);
+    }
+
+    .region-status {
+      color:var(--muted);
+      font-size:10px;
     }
 
     .feed {
-      flex: 1;
-      min-height: 0;
-      overflow-y: auto;
-      padding: 5px 17px 18px;
+      display:flex;
+      flex-direction:column;
+      gap:9px;
     }
 
-    .feed::-webkit-scrollbar {
-      width: 5px;
+    .event {
+      padding:13px;
+      background:rgba(255,255,255,.025);
+      border:1px solid var(--line);
+      border-radius:11px;
+      animation:appear .3s ease;
     }
 
-    .feed::-webkit-scrollbar-thumb {
-      border-radius: 10px;
-      background: #29364a;
+    .event-head {
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      margin-bottom:8px;
     }
 
-    .feed-card {
-      margin-bottom: 10px;
-      padding: 15px;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      background: var(--panel2);
-      animation: appear .25s ease;
-      transition: border-color .2s, transform .2s;
+    .event-type {
+      font-size:10px;
+      color:var(--accent);
+      font-weight:800;
+      letter-spacing:.6px;
     }
 
-    .feed-card:hover {
-      border-color: rgba(112, 167, 255, .3);
-      transform: translateY(-1px);
+    .event-time {
+      color:var(--muted);
+      font-size:10px;
     }
 
-    @keyframes appear {
-      from {
-        opacity: 0;
-        transform: translateY(5px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
+    .event-text {
+      font-size:12px;
+      line-height:1.6;
+      color:#dce5f0;
     }
 
-    .card-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 11px;
-    }
-
-    .source-label {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      color: #9eb4d2;
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: .3px;
-    }
-
-    .source-icon {
-      width: 23px;
-      height: 23px;
-      display: grid;
-      place-items: center;
-      border-radius: 7px;
-      background: rgba(112, 167, 255, .13);
-      color: var(--accent);
-      font-size: 12px;
-    }
-
-    .card-date {
-      color: #74839a;
-      font-size: 10px;
-      white-space: nowrap;
-    }
-
-    .card-text {
-      color: #dce5f2;
-      font-size: 12px;
-      line-height: 1.65;
-      overflow-wrap: anywhere;
-      white-space: pre-wrap;
-    }
-
-    .card-bottom {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-top: 13px;
-      padding-top: 11px;
-      border-top: 1px solid rgba(157, 180, 214, .08);
-    }
-
-    .card-id {
-      color: #687991;
-      font-size: 10px;
-    }
-
-    .open-source {
-      color: var(--accent);
-      text-decoration: none;
-      font-size: 10px;
-      font-weight: 700;
-    }
-
-    .open-source:hover {
-      text-decoration: underline;
+    .event-source {
+      color:var(--muted);
+      font-size:10px;
+      margin-top:8px;
     }
 
     .empty {
-      padding: 35px 15px;
-      text-align: center;
-      color: var(--muted);
-      font-size: 12px;
-      line-height: 1.7;
+      color:var(--muted);
+      text-align:center;
+      font-size:12px;
+      padding:25px 10px;
+      line-height:1.7;
     }
 
-    .empty-icon {
-      margin-bottom: 12px;
-      font-size: 27px;
+    .map-area {
+      min-width:0;
+      min-height:0;
+      position:relative;
+      background:#111a25;
     }
 
-    .sidebar-footer {
-      padding: 13px 18px;
-      border-top: 1px solid var(--border);
-      color: #687991;
-      font-size: 10px;
-      display: flex;
-      justify-content: space-between;
-      gap: 10px;
+    #map {
+      width:100%;
+      height:100%;
+      background:#111a25;
     }
 
-    .footer-link {
-      color: #91baff;
-      text-decoration: none;
+    .map-top {
+      position:absolute;
+      z-index:500;
+      top:17px;
+      left:17px;
+      right:17px;
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      pointer-events:none;
     }
 
-    .leaflet-container {
-      font-family: Inter, sans-serif;
+    .map-card {
+      pointer-events:auto;
+      background:rgba(12,19,29,.92);
+      border:1px solid var(--line);
+      border-radius:12px;
+      padding:12px 15px;
+      backdrop-filter:blur(14px);
+      box-shadow:0 8px 30px #0003;
     }
 
-    .leaflet-control-zoom a {
-      background: #111d2e !important;
-      color: white !important;
-      border-color: #29384d !important;
+    .map-card strong {
+      display:block;
+      font-size:12px;
+      margin-bottom:4px;
     }
+
+    .map-card span {
+      font-size:10px;
+      color:var(--muted);
+    }
+
+    .map-controls {
+      display:flex;
+      gap:7px;
+      pointer-events:auto;
+    }
+
+    .map-button {
+      border:1px solid var(--line);
+      background:rgba(12,19,29,.94);
+      color:#dce6f3;
+      border-radius:10px;
+      padding:11px 13px;
+      font-size:11px;
+      font-weight:700;
+    }
+
+    .map-button:hover { background:#1d2b3c; }
+
+    .legend {
+      position:absolute;
+      z-index:500;
+      bottom:20px;
+      right:20px;
+      padding:13px 15px;
+      background:rgba(12,19,29,.94);
+      border:1px solid var(--line);
+      border-radius:12px;
+      font-size:10px;
+      color:var(--muted);
+      line-height:2;
+    }
+
+    .legend b { color:var(--text); }
 
     .leaflet-control-attribution {
-      background: rgba(10, 17, 28, .75) !important;
-      color: #8998ad !important;
+      background:rgba(10,15,23,.7)!important;
+      color:#8997a9!important;
     }
 
-    .leaflet-control-attribution a {
-      color: #91baff !important;
+    .leaflet-control-attribution a { color:#91baff!important; }
+
+    @keyframes appear {
+      from { opacity:0; transform:translateY(5px); }
+      to { opacity:1; transform:translateY(0); }
     }
 
-    @media (max-width: 850px) {
-      body {
-        overflow: auto;
-      }
-
-      .app {
-        min-height: 100vh;
-        height: auto;
-      }
-
-      .topbar {
-        height: 62px;
-        min-height: 62px;
-        padding: 0 14px;
-      }
-
-      .brand-name {
-        font-size: 14px;
-      }
-
-      .brand-sub {
-        font-size: 9px;
-      }
-
-      .clock {
-        display: none;
-      }
-
+    @media(max-width:850px) {
+      body { overflow:auto; }
+      .app { min-height:100dvh; height:auto; }
+      .topbar { padding:0 15px; }
+      .top-right { gap:8px; }
+      .top-right .date { display:none; }
       .layout {
-        display: flex;
-        flex-direction: column;
+        display:flex;
+        flex-direction:column-reverse;
+        min-height:calc(100dvh - 68px);
       }
-
       .map-area {
-        height: 43vh;
-        min-height: 290px;
+        height:55vh;
+        min-height:360px;
+        flex:none;
       }
-
       .sidebar {
-        min-height: 500px;
-        border-left: 0;
-        border-top: 1px solid var(--border);
+        overflow:visible;
+        border-right:0;
+        padding:17px;
       }
-
-      .map-heading {
-        top: 12px;
-        left: 12px;
-      }
-
-      .map-controls {
-        top: 12px;
-        right: 12px;
-      }
-
-      .map-note {
-        bottom: 10px;
-        left: 10px;
-      }
-
-      .feed {
-        max-height: 600px;
-      }
+      .map-top { top:10px; left:10px; right:10px; }
+      .map-card { padding:10px; }
+      .map-controls { gap:4px; }
+      .map-button { padding:9px; }
+      .legend { bottom:12px; right:12px; }
     }
 
-    @media (max-width: 420px) {
-      .connection span:last-child {
-        display: none;
-      }
-
-      .brand img {
-        width: 34px;
-        height: 34px;
-      }
-
-      .sidebar-header {
-        padding: 18px 15px 14px;
-      }
-
-      .feed, .search-wrap {
-        padding-left: 13px;
-        padding-right: 13px;
-      }
+    @media(max-width:420px) {
+      .brand { font-size:14px; }
+      .brand img { width:29px;height:29px; }
+      .map-card { display:none; }
     }
   </style>
 </head>
-
 <body>
 <div class="app">
-
   <header class="topbar">
     <div class="brand">
-      <img src="https://i.yapx.ru/ec0zX.png" alt="RADARESS">
+      <img src="https://i.yapx.ru/ec0zX.png" alt="RADAR">
       <div>
-        <div class="brand-name">RADARESS</div>
-        <div class="brand-sub">Информационная система</div>
+        RADAR
+        <small>РЕГИОНАЛЬНАЯ ОБСТАНОВКА</small>
       </div>
     </div>
-
     <div class="top-right">
-      <div class="connection">
-        <span class="dot" id="connectionDot"></span>
-        <span id="connectionText">Подключение...</span>
-      </div>
-      <div class="clock" id="clock">--:--:--</div>
+      <span class="date" id="clock">--:--</span>
+      <span class="live">СИСТЕМА АКТИВНА</span>
     </div>
   </header>
 
   <main class="layout">
+    <aside class="sidebar">
+      <div class="section-label">Мониторинг</div>
+
+      <div class="tabs">
+        <button class="tab active" id="nowTab" onclick="switchTab('now')">Сейчас</button>
+        <button class="tab" id="historyTab" onclick="switchTab('history')">История</button>
+      </div>
+
+      <div class="section-label">Сводка</div>
+      <div class="summary">
+        <div class="stat">
+          <span>РЕГИОНЫ В ОБЗОРЕ</span>
+          <strong>6</strong>
+          <small>областей</small>
+        </div>
+        <div class="stat">
+          <span>СООБЩЕНИЯ</span>
+          <strong id="eventCount">—</strong>
+          <small>публикаций</small>
+        </div>
+      </div>
+
+      <div class="section-label">Регионы наблюдения</div>
+      <div class="region-list" id="regions">
+        <div class="region"><div class="region-left"><i class="dot"></i>Ярославская область</div><span class="region-status">В обзоре</span></div>
+        <div class="region"><div class="region-left"><i class="dot"></i>Вологодская область</div><span class="region-status">В обзоре</span></div>
+        <div class="region"><div class="region-left"><i class="dot"></i>Тверская область</div><span class="region-status">В обзоре</span></div>
+        <div class="region"><div class="region-left"><i class="dot"></i>Ивановская область</div><span class="region-status">В обзоре</span></div>
+        <div class="region"><div class="region-left"><i class="dot"></i>Владимирская область</div><span class="region-status">В обзоре</span></div>
+        <div class="region"><div class="region-left"><i class="dot"></i>Московская область</div><span class="region-status">В обзоре</span></div>
+      </div>
+
+      <div class="section-label">Лента событий</div>
+      <div class="feed" id="feed">
+        <div class="empty">Загружаем публикации из официального канала…</div>
+      </div>
+    </aside>
 
     <section class="map-area">
       <div id="map"></div>
 
-      <div class="map-heading">
-        <strong>Ярославская область</strong>
-        <span>Информационная карта региона</span>
+      <div class="map-top">
+        <div class="map-card">
+          <strong>Обзор регионов</strong>
+          <span>Центральная часть России</span>
+        </div>
+        <div class="map-controls">
+          <button class="map-button" onclick="resetMap()">Общий обзор</button>
+          <button class="map-button" onclick="toggleMap()">Сменить карту</button>
+        </div>
       </div>
 
-      <div class="map-controls">
-        <button class="map-btn" id="zoomIn" title="Приблизить">＋</button>
-        <button class="map-btn" id="zoomOut" title="Отдалить">−</button>
-        <button class="map-btn" id="resetMap" title="Вернуть область">⌖</button>
-      </div>
-
-      <div class="map-note">
-        Карта предназначена для общего географического ориентирования.
-        Данные о местоположении объектов и угроз в реальном времени не отображаются.
+      <div class="legend">
+        <b>ОБОЗНАЧЕНИЯ</b><br>
+        <span>●</span> Территория обзора<br>
+        <span>Информация</span> Публичные сообщения
       </div>
     </section>
-
-    <aside class="sidebar">
-
-      <div class="sidebar-header">
-        <div class="section-title">
-          <h2>Лента публикаций</h2>
-          <span class="count" id="feedCount">0</span>
-        </div>
-
-        <div class="tabs">
-          <button class="tab active" data-tab="all">Все</button>
-          <button class="tab" data-tab="today">Сегодня</button>
-          <button class="tab" data-tab="source">Источник</button>
-        </div>
-      </div>
-
-      <div class="search-wrap">
-        <input
-          class="search"
-          id="searchInput"
-          type="search"
-          placeholder="Поиск по публикациям..."
-          autocomplete="off"
-        >
-      </div>
-
-      <div class="feed" id="feed">
-        <div class="empty">
-          <div class="empty-icon">◌</div>
-          Загружаем публикации...
-        </div>
-      </div>
-
-      <footer class="sidebar-footer">
-        <span id="lastUpdate">Ожидание данных</span>
-        <a
-          class="footer-link"
-          href="https://t.me/radar_yaroslavl_76"
-          target="_blank"
-          rel="noopener"
-        >Telegram ↗</a>
-      </footer>
-
-    </aside>
   </main>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
 <script>
-(() => {
-  "use strict";
-
-  const API_URL =
-    "https://empty-base-a808.ffdfdfd44242ddd.workers.dev/api/public";
-
-  const REFRESH_INTERVAL = 60 * 1000;
+  const API = "https://empty-base-a808.ffdfdfd44242ddd.workers.dev/api/public";
+  const CHANNEL = "https://t.me/radar_yaroslavl_76";
 
   const map = L.map("map", {
-    zoomControl: false,
-    scrollWheelZoom: true
-  }).setView([57.6261, 39.8845], 8);
+    zoomControl:false,
+    scrollWheelZoom:true
+  }).setView([57.4, 39.1], 6);
 
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 18,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  L.control.zoom({position:"bottomleft"}).addTo(map);
+
+  const dark = L.tileLayer(
+    "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+    { attribution:'&copy; OpenStreetMap &copy; CARTO', maxZoom:19 }
+  );
+
+  const light = L.tileLayer(
+    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    { attribution:'&copy; OpenStreetMap', maxZoom:19 }
+  );
+
+  let isDark = true;
+  dark.addTo(map);
+
+  const bounds = [
+    [55.0, 35.0],
+    [60.2, 43.5]
+  ];
+
+  L.rectangle(bounds, {
+    color:"#70a7ff",
+    weight:1,
+    opacity:.45,
+    fillColor:"#70a7ff",
+    fillOpacity:.035,
+    dashArray:"5 7"
   }).addTo(map);
 
-  document.getElementById("zoomIn").addEventListener("click", () => {
-    map.zoomIn();
-  });
+  function resetMap() {
+    map.fitBounds(bounds,{padding:[35,35]});
+  }
 
-  document.getElementById("zoomOut").addEventListener("click", () => {
-    map.zoomOut();
-  });
-
-  document.getElementById("resetMap").addEventListener("click", () => {
-    map.setView([57.6261, 39.8845], 8);
-  });
-
-  let posts = [];
-  let activeTab = "all";
-  let loading = false;
-  let lastSuccessfulUpdate = null;
-
-  const feed = document.getElementById("feed");
-  const count = document.getElementById("feedCount");
-  const searchInput = document.getElementById("searchInput");
+  function toggleMap() {
+    if(isDark) {
+      map.removeLayer(dark);
+      light.addTo(map);
+    } else {
+      map.removeLayer(light);
+      dark.addTo(map);
+    }
+    isDark = !isDark;
+  }
 
   function updateClock() {
     document.getElementById("clock").textContent =
       new Intl.DateTimeFormat("ru-RU", {
-        timeZone: "Europe/Moscow",
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit"
+        timeZone:"Europe/Moscow",
+        hour:"2-digit",
+        minute:"2-digit",
+        second:"2-digit"
       }).format(new Date()) + " МСК";
   }
 
   updateClock();
-  setInterval(updateClock, 1000);
+  setInterval(updateClock,1000);
 
-  function setConnection(status, message) {
-    const dot = document.getElementById("connectionDot");
-    const text = document.getElementById("connectionText");
+  let allEvents = [];
+  let currentTab = "now";
 
-    dot.className = "dot " + status;
-    text.textContent = message;
+  function switchTab(tab) {
+    currentTab = tab;
+    document.getElementById("nowTab").classList.toggle("active",tab==="now");
+    document.getElementById("historyTab").classList.toggle("active",tab==="history");
+    renderEvents();
   }
 
-  function escapeHTML(value) {
-    return String(value ?? "").replace(/[&<>"']/g, char => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#039;"
+  function safeText(value) {
+    return String(value ?? "").replace(/[&<>"']/g,char => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
     })[char]);
   }
 
-  function formatDate(value) {
-    if (!value) return "Дата неизвестна";
+  function renderEvents() {
+    const feed = document.getElementById("feed");
+    const items = currentTab === "now" ? allEvents.slice(0,10) : allEvents;
 
-    const date = new Date(value);
-
-    if (Number.isNaN(date.getTime())) {
-      return "Дата неизвестна";
-    }
-
-    return new Intl.DateTimeFormat("ru-RU", {
-      timeZone: "Europe/Moscow",
-      day: "2-digit",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit"
-    }).format(date);
-  }
-
-  function isToday(value) {
-    if (!value) return false;
-
-    const date = new Date(value);
-
-    if (Number.isNaN(date.getTime())) return false;
-
-    const today = new Date();
-
-    return date.toLocaleDateString("ru-RU", {
-      timeZone: "Europe/Moscow"
-    }) === today.toLocaleDateString("ru-RU", {
-      timeZone: "Europe/Moscow"
-    });
-  }
-
-  function safeSource(value) {
-    try {
-      const url = new URL(value);
-
-      if (url.protocol !== "https:") return null;
-      if (url.hostname !== "t.me") return null;
-
-      return url.href;
-    } catch {
-      return null;
-    }
-  }
-
-  function renderPosts() {
-    const query = searchInput.value.trim().toLowerCase();
-
-    let filtered = [...posts];
-
-    if (activeTab === "today") {
-      filtered = filtered.filter(post => isToday(post.publishedAt));
-    }
-
-    if (activeTab === "source") {
-      filtered = filtered.filter(post => safeSource(post.source));
-    }
-
-    if (query) {
-      filtered = filtered.filter(post =>
-        String(post.text || "").toLowerCase().includes(query)
-      );
-    }
-
-    count.textContent = filtered.length;
-
-    if (!filtered.length) {
-      feed.innerHTML = `
-        <div class="empty">
-          <div class="empty-icon">⌕</div>
-          <strong>Публикации не найдены</strong><br>
-          Попробуйте изменить поисковый запрос или фильтр.
-        </div>
-      `;
+    if(!items.length) {
+      feed.innerHTML = '<div class="empty">Публичных публикаций пока нет.</div>';
       return;
     }
 
-    feed.innerHTML = filtered.map(post => {
-      const source = safeSource(post.source);
-      const text = escapeHTML(post.text || "Без текста");
-
+    feed.innerHTML = items.map(item => {
+      const text = item.text || item.message || "Публикация без текста";
+      const date = item.date || item.created_at || item.updatedAt || "";
+      const time = date ? new Date(date).toLocaleString("ru-RU") : "";
       return `
-        <article class="feed-card">
-          <div class="card-top">
-            <div class="source-label">
-              <span class="source-icon">Т</span>
-              РАДАР ЯРОСЛАВЛЬ
-            </div>
-            <time class="card-date">
-              ${escapeHTML(formatDate(post.publishedAt))}
-            </time>
+        <article class="event">
+          <div class="event-head">
+            <span class="event-type">ПУБЛИКАЦИЯ</span>
+            <span class="event-time">${safeText(time)}</span>
           </div>
-
-          <div class="card-text">${text}</div>
-
-          <div class="card-bottom">
-            <span class="card-id">
-              ${post.id ? "#" + escapeHTML(post.id) : "Публикация"}
-            </span>
-
-            ${
-              source
-                ? `<a class="open-source"
-                     href="${escapeHTML(source)}"
-                     target="_blank"
-                     rel="noopener noreferrer">
-                     Открыть источник ↗
-                   </a>`
-                : ""
-            }
-          </div>
-        </article>
-      `;
+          <div class="event-text">${safeText(text)}</div>
+          <div class="event-source">Источник: Telegram · RADAR</div>
+        </article>`;
     }).join("");
   }
 
-  async function loadFeed() {
-    if (loading) return;
-
-    loading = true;
-    setConnection("", "Обновление...");
-
+  async function loadEvents() {
+    const feed = document.getElementById("feed");
     try {
-      const response = await fetch(API_URL, {
-        method: "GET",
-        cache: "no-store",
-        headers: {
-          "Accept": "application/json"
-        }
-      });
-
-      if (!response.ok) {
-        throw new Error("HTTP " + response.status);
-      }
+      const response = await fetch(API,{cache:"no-store"});
+      if(!response.ok) throw new Error("HTTP "+response.status);
 
       const data = await response.json();
+      allEvents = Array.isArray(data) ? data :
+        Array.isArray(data.items) ? data.items : [];
 
-      if (!data || data.ok !== true || !Array.isArray(data.items)) {
-        throw new Error("Некорректный ответ API");
-      }
-
-      posts = data.items
-        .filter(item => item && typeof item === "object")
-        .map(item => ({
-          id: item.id,
-          text: String(item.text || ""),
-          publishedAt: item.publishedAt || null,
-          source: item.source || null
-        }))
-        .sort((a, b) => {
-          return new Date(b.publishedAt || 0) -
-                 new Date(a.publishedAt || 0);
-        });
-
-      lastSuccessfulUpdate = new Date();
-
-      renderPosts();
-      setConnection("online", "Источник подключён");
-
-      document.getElementById("lastUpdate").textContent =
-        "Обновлено: " +
-        new Intl.DateTimeFormat("ru-RU", {
-          timeZone: "Europe/Moscow",
-          hour: "2-digit",
-          minute: "2-digit",
-          second: "2-digit"
-        }).format(lastSuccessfulUpdate);
-
-    } catch (error) {
-      console.error("RADARESS API:", error);
-
-      setConnection("offline", "Нет соединения");
-
-      if (!posts.length) {
+      document.getElementById("eventCount").textContent = allEvents.length;
+      renderEvents();
+    } catch(error) {
+      if(!allEvents.length) {
         feed.innerHTML = `
           <div class="empty">
-            <div class="empty-icon">⚠</div>
-            <strong>Не удалось загрузить публикации</strong><br>
-            Проверьте подключение к API и попробуйте обновить страницу.
-          </div>
-        `;
+            Не удалось получить публикации.<br>
+            <a href="${CHANNEL}" target="_blank" rel="noopener" style="color:#80b1ff">
+              Открыть Telegram-канал
+            </a>
+          </div>`;
       }
-
-      document.getElementById("lastUpdate").textContent =
-        "Ошибка обновления";
-    } finally {
-      loading = false;
     }
   }
 
-  document.querySelectorAll(".tab").forEach(button => {
-    button.addEventListener("click", () => {
-      document.querySelectorAll(".tab").forEach(item => {
-        item.classList.remove("active");
-      });
-
-      button.classList.add("active");
-      activeTab = button.dataset.tab;
-
-      renderPosts();
-    });
-  });
-
-  searchInput.addEventListener("input", renderPosts);
-
-  loadFeed();
-  setInterval(loadFeed, REFRESH_INTERVAL);
-
-})();
+  loadEvents();
+  setInterval(loadEvents,60000);
 </script>
 </body>
 </html>

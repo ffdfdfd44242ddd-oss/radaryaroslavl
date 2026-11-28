@@ -1,618 +1,435 @@
+```html
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#090e16">
-  <title>RADAR — региональная обстановка</title>
-  <link rel="icon" href="https://i.yapx.ru/ec0zX.png">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-
-    :root {
-      color-scheme: dark;
-      --bg:#090e16;
-      --panel:#101824;
-      --panel2:#141f2d;
-      --line:rgba(255,255,255,.075);
-      --text:#edf3fb;
-      --muted:#8391a4;
-      --accent:#70a7ff;
-      --green:#42d6a0;
-      --yellow:#f2bd61;
-      --red:#ff7474;
-    }
-
-    * { box-sizing:border-box; }
-    body {
-      margin:0;
-      background:var(--bg);
-      color:var(--text);
-      font-family:Inter,Arial,sans-serif;
-      overflow:hidden;
-    }
-
-    button { font:inherit; cursor:pointer; }
-
-    .app {
-      height:100dvh;
-      display:flex;
-      flex-direction:column;
-    }
-
-    .topbar {
-      height:68px;
-      min-height:68px;
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      padding:0 23px;
-      background:rgba(13,20,30,.96);
-      border-bottom:1px solid var(--line);
-      z-index:1000;
-    }
-
-    .brand {
-      display:flex;
-      align-items:center;
-      gap:12px;
-      font-weight:800;
-      letter-spacing:2px;
-      font-size:17px;
-    }
-
-    .brand img {
-      width:34px;
-      height:34px;
-      object-fit:contain;
-      border-radius:10px;
-    }
-
-    .brand small {
-      display:block;
-      color:var(--muted);
-      font-size:9px;
-      letter-spacing:1.5px;
-      margin-top:3px;
-      font-weight:600;
-    }
-
-    .top-right {
-      display:flex;
-      align-items:center;
-      gap:17px;
-      color:var(--muted);
-      font-size:12px;
-    }
-
-    .live {
-      display:flex;
-      align-items:center;
-      gap:8px;
-      color:var(--green);
-      font-weight:700;
-    }
-
-    .live:before {
-      content:"";
-      width:7px;
-      height:7px;
-      background:var(--green);
-      border-radius:50%;
-      box-shadow:0 0 12px var(--green);
-    }
-
-    .layout {
-      flex:1;
-      min-height:0;
-      display:grid;
-      grid-template-columns:350px minmax(0,1fr);
-    }
-
-    .sidebar {
-      min-height:0;
-      overflow-y:auto;
-      background:var(--panel);
-      border-right:1px solid var(--line);
-      padding:20px;
-    }
-
-    .section-label {
-      color:var(--muted);
-      font-size:10px;
-      font-weight:800;
-      letter-spacing:1.5px;
-      text-transform:uppercase;
-      margin-bottom:13px;
-    }
-
-    .tabs {
-      display:grid;
-      grid-template-columns:1fr 1fr;
-      background:#0b121c;
-      border:1px solid var(--line);
-      padding:4px;
-      border-radius:11px;
-      margin-bottom:22px;
-    }
-
-    .tab {
-      padding:10px;
-      color:var(--muted);
-      background:transparent;
-      border:0;
-      border-radius:8px;
-      font-size:12px;
-      font-weight:700;
-    }
-
-    .tab.active {
-      background:#1b2b40;
-      color:#fff;
-    }
-
-    .summary {
-      display:grid;
-      grid-template-columns:1fr 1fr;
-      gap:10px;
-      margin-bottom:24px;
-    }
-
-    .stat {
-      background:var(--panel2);
-      border:1px solid var(--line);
-      border-radius:13px;
-      padding:15px;
-    }
-
-    .stat span {
-      display:block;
-      color:var(--muted);
-      font-size:10px;
-      margin-bottom:10px;
-    }
-
-    .stat strong {
-      font-size:25px;
-      font-weight:800;
-    }
-
-    .stat small {
-      color:var(--muted);
-      font-size:10px;
-      margin-left:5px;
-    }
-
-    .region-list {
-      display:flex;
-      flex-direction:column;
-      gap:7px;
-      margin-bottom:25px;
-    }
-
-    .region {
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      padding:12px;
-      background:rgba(255,255,255,.025);
-      border:1px solid var(--line);
-      border-radius:10px;
-      font-size:12px;
-    }
-
-    .region-left {
-      display:flex;
-      align-items:center;
-      gap:10px;
-    }
-
-    .dot {
-      width:8px;
-      height:8px;
-      border-radius:50%;
-      background:var(--green);
-    }
-
-    .region-status {
-      color:var(--muted);
-      font-size:10px;
-    }
-
-    .feed {
-      display:flex;
-      flex-direction:column;
-      gap:9px;
-    }
-
-    .event {
-      padding:13px;
-      background:rgba(255,255,255,.025);
-      border:1px solid var(--line);
-      border-radius:11px;
-      animation:appear .3s ease;
-    }
-
-    .event-head {
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      margin-bottom:8px;
-    }
-
-    .event-type {
-      font-size:10px;
-      color:var(--accent);
-      font-weight:800;
-      letter-spacing:.6px;
-    }
-
-    .event-time {
-      color:var(--muted);
-      font-size:10px;
-    }
-
-    .event-text {
-      font-size:12px;
-      line-height:1.6;
-      color:#dce5f0;
-    }
-
-    .event-source {
-      color:var(--muted);
-      font-size:10px;
-      margin-top:8px;
-    }
-
-    .empty {
-      color:var(--muted);
-      text-align:center;
-      font-size:12px;
-      padding:25px 10px;
-      line-height:1.7;
-    }
-
-    .map-area {
-      min-width:0;
-      min-height:0;
-      position:relative;
-      background:#111a25;
-    }
-
-    #map {
-      width:100%;
-      height:100%;
-      background:#111a25;
-    }
-
-    .map-top {
-      position:absolute;
-      z-index:500;
-      top:17px;
-      left:17px;
-      right:17px;
-      display:flex;
-      justify-content:space-between;
-      align-items:flex-start;
-      pointer-events:none;
-    }
-
-    .map-card {
-      pointer-events:auto;
-      background:rgba(12,19,29,.92);
-      border:1px solid var(--line);
-      border-radius:12px;
-      padding:12px 15px;
-      backdrop-filter:blur(14px);
-      box-shadow:0 8px 30px #0003;
-    }
-
-    .map-card strong {
-      display:block;
-      font-size:12px;
-      margin-bottom:4px;
-    }
-
-    .map-card span {
-      font-size:10px;
-      color:var(--muted);
-    }
-
-    .map-controls {
-      display:flex;
-      gap:7px;
-      pointer-events:auto;
-    }
-
-    .map-button {
-      border:1px solid var(--line);
-      background:rgba(12,19,29,.94);
-      color:#dce6f3;
-      border-radius:10px;
-      padding:11px 13px;
-      font-size:11px;
-      font-weight:700;
-    }
-
-    .map-button:hover { background:#1d2b3c; }
-
-    .legend {
-      position:absolute;
-      z-index:500;
-      bottom:20px;
-      right:20px;
-      padding:13px 15px;
-      background:rgba(12,19,29,.94);
-      border:1px solid var(--line);
-      border-radius:12px;
-      font-size:10px;
-      color:var(--muted);
-      line-height:2;
-    }
-
-    .legend b { color:var(--text); }
-
-    .leaflet-control-attribution {
-      background:rgba(10,15,23,.7)!important;
-      color:#8997a9!important;
-    }
-
-    .leaflet-control-attribution a { color:#91baff!important; }
-
-    @keyframes appear {
-      from { opacity:0; transform:translateY(5px); }
-      to { opacity:1; transform:translateY(0); }
-    }
-
-    @media(max-width:850px) {
-      body { overflow:auto; }
-      .app { min-height:100dvh; height:auto; }
-      .topbar { padding:0 15px; }
-      .top-right { gap:8px; }
-      .top-right .date { display:none; }
-      .layout {
-        display:flex;
-        flex-direction:column-reverse;
-        min-height:calc(100dvh - 68px);
-      }
-      .map-area {
-        height:55vh;
-        min-height:360px;
-        flex:none;
-      }
-      .sidebar {
-        overflow:visible;
-        border-right:0;
-        padding:17px;
-      }
-      .map-top { top:10px; left:10px; right:10px; }
-      .map-card { padding:10px; }
-      .map-controls { gap:4px; }
-      .map-button { padding:9px; }
-      .legend { bottom:12px; right:12px; }
-    }
-
-    @media(max-width:420px) {
-      .brand { font-size:14px; }
-      .brand img { width:29px;height:29px; }
-      .map-card { display:none; }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090d14">
+<title>RADAR — Региональная обстановка</title>
+<style>
+:root {
+  --bg:#090d14;
+  --panel:#101722;
+  --panel2:#141e2b;
+  --line:rgba(255,255,255,.075);
+  --text:#edf3fa;
+  --muted:#8291a5;
+  --accent:#70aaff;
+  --green:#51d6a0;
+  --yellow:#e9bb69;
+  --red:#ee7777;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:Inter,Arial,sans-serif;min-height:100vh;
+}
+button{font:inherit;cursor:pointer}
+.app{min-height:100vh;display:flex;flex-direction:column}
+header{
+  height:76px;padding:0 28px;display:flex;align-items:center;
+  justify-content:space-between;border-bottom:1px solid var(--line);
+  background:#0b111a;position:sticky;top:0;z-index:10;
+}
+.brand{display:flex;align-items:center;gap:13px}
+.logo{
+  width:39px;height:39px;border-radius:12px;
+  background:linear-gradient(145deg,#79b7ff,#376bc2);
+  display:grid;place-items:center;font-size:21px;font-weight:900;
+  color:#071321;box-shadow:0 0 25px #438be533;
+}
+.brand-name{font-weight:800;letter-spacing:2px;font-size:17px}
+.brand-sub{font-size:10px;color:var(--muted);margin-top:4px;letter-spacing:1.5px}
+.header-right{display:flex;align-items:center;gap:18px}
+.connection{font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:center}
+.dot{width:7px;height:7px;background:var(--green);border-radius:50%;box-shadow:0 0 10px var(--green)}
+.clock{font-size:13px;color:#cbd7e7;font-variant-numeric:tabular-nums}
+nav{
+  padding:0 28px;display:flex;gap:7px;border-bottom:1px solid var(--line);
+  background:#0d141e;overflow:auto;
+}
+nav button{
+  border:0;background:none;color:var(--muted);padding:17px 18px;
+  font-size:13px;border-bottom:2px solid transparent;white-space:nowrap;
+}
+nav button.active{color:var(--text);border-color:var(--accent)}
+main{padding:22px 26px;flex:1}
+.topline{display:flex;justify-content:space-between;align-items:center;margin-bottom:19px;gap:15px}
+h1{font-size:22px;margin:0;font-weight:700}
+.subtitle{font-size:12px;color:var(--muted);margin-top:6px}
+.refresh{
+  padding:10px 15px;border:1px solid var(--line);border-radius:10px;
+  background:var(--panel);color:#cbd8e8;font-size:12px;
+}
+.refresh:hover{border-color:#70aaff88}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:17px}
+.panel{
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:15px;overflow:hidden;
+}
+.panel-head{
+  padding:17px 19px;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.panel-title{font-size:13px;font-weight:700}
+.panel-note{font-size:11px;color:var(--muted)}
+.map-area{
+  min-height:510px;position:relative;overflow:hidden;
+  background:
+  radial-gradient(ellipse at 48% 48%,#1b2b40 0%,#101b2a 48%,#0d1520 100%);
+}
+.map-grid{
+  position:absolute;inset:0;opacity:.22;
+  background-image:linear-gradient(#7892ad18 1px,transparent 1px),
+  linear-gradient(90deg,#7892ad18 1px,transparent 1px);
+  background-size:42px 42px;
+}
+.map-watermark{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  font-size:clamp(50px,9vw,110px);font-weight:900;letter-spacing:13px;
+  color:#ffffff08;pointer-events:none;
+}
+.regions{
+  position:relative;z-index:2;padding:35px 25px;
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:13px;max-width:900px;margin:auto;
+}
+.region{
+  min-height:125px;border:1px solid #71849c30;border-radius:13px;
+  background:linear-gradient(145deg,#23364bce,#152334dd);
+  padding:15px;position:relative;transition:.2s;
+}
+.region:hover{transform:translateY(-3px);border-color:#70aaff88;background:#263b53}
+.region:before{
+  content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;
+  border-radius:4px;background:var(--region-color,var(--green));
+}
+.region-name{font-size:13px;font-weight:700;margin-bottom:13px}
+.region-status{font-size:11px;color:var(--muted);line-height:1.5}
+.region-label{
+  display:inline-flex;align-items:center;gap:6px;margin-top:12px;
+  font-size:10px;color:var(--region-color,var(--green));
+}
+.region-label:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.side{display:flex;flex-direction:column;gap:16px}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{
+  padding:16px;background:var(--panel);border:1px solid var(--line);
+  border-radius:13px;
+}
+.stat-value{font-size:25px;font-weight:750}
+.stat-name{font-size:11px;color:var(--muted);margin-top:7px}
+.feed{padding:5px 17px}
+.feed-item{padding:14px 0;border-bottom:1px solid var(--line)}
+.feed-item:last-child{border:0}
+.feed-meta{display:flex;justify-content:space-between;gap:10px;margin-bottom:8px}
+.feed-channel{font-size:11px;color:var(--accent)}
+.feed-time{font-size:10px;color:var(--muted)}
+.feed-text{font-size:12px;color:#c5d0df;line-height:1.6;overflow-wrap:anywhere}
+.feed-link{display:inline-block;margin-top:8px;color:var(--accent);font-size:11px;text-decoration:none}
+.feed-link:hover{text-decoration:underline}
+.empty{padding:25px;text-align:center;color:var(--muted);font-size:12px}
+.legend{display:flex;gap:15px;flex-wrap:wrap;padding:15px 19px;border-top:1px solid var(--line)}
+.legend-item{font-size:10px;color:var(--muted);display:flex;align-items:center;gap:7px}
+.legend-dot{width:7px;height:7px;border-radius:50%}
+.section{display:none}
+.section.active{display:block}
+.history-tools{display:flex;gap:8px;flex-wrap:wrap}
+select{
+  background:var(--panel2);border:1px solid var(--line);color:var(--text);
+  padding:10px;border-radius:9px;font-size:12px;
+}
+footer{
+  padding:17px 27px;border-top:1px solid var(--line);
+  color:var(--muted);font-size:10px;display:flex;justify-content:space-between;gap:10px;
+}
+@media(max-width:950px){
+  .layout{grid-template-columns:1fr}
+  .side{display:grid;grid-template-columns:1fr 1fr}
+}
+@media(max-width:600px){
+  header{height:65px;padding:0 15px}
+  .connection{display:none}
+  nav{padding:0 8px}
+  nav button{padding:15px 12px}
+  main{padding:17px 12px}
+  .topline{align-items:flex-start}
+  h1{font-size:19px}
+  .map-area{min-height:500px}
+  .regions{padding:23px 12px;gap:9px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .region{min-height:118px;padding:12px}
+  .side{display:flex}
+  footer{padding:15px;flex-direction:column}
+}
+</style>
 </head>
 <body>
 <div class="app">
-  <header class="topbar">
-    <div class="brand">
-      <img src="https://i.yapx.ru/ec0zX.png" alt="RADAR">
-      <div>
-        RADAR
-        <small>РЕГИОНАЛЬНАЯ ОБСТАНОВКА</small>
+<header>
+  <div class="brand">
+    <div class="logo">R</div>
+    <div>
+      <div class="brand-name">RADAR</div>
+      <div class="brand-sub">РЕГИОНАЛЬНАЯ ОБСТАНОВКА</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="connection"><span class="dot" id="connectionDot"></span><span id="connectionText">Подключение...</span></div>
+    <div class="clock" id="clock">--:--:--</div>
+  </div>
+</header>
+
+<nav>
+  <button class="active" data-section="now">Сейчас</button>
+  <button data-section="history">История</button>
+  <button data-section="feed">Лента событий</button>
+  <button data-section="about">О проекте</button>
+</nav>
+
+<main>
+<section class="section active" id="now">
+  <div class="topline">
+    <div>
+      <h1>Обстановка в регионах</h1>
+      <div class="subtitle">Обобщённая информация по Центральной России</div>
+    </div>
+    <button class="refresh" id="refreshBtn">↻ Обновить</button>
+  </div>
+
+  <div class="layout">
+    <div>
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">Региональная карта</div>
+          <div class="panel-note" id="updatedAt">Ожидание данных</div>
+        </div>
+        <div class="map-area">
+          <div class="map-grid"></div>
+          <div class="map-watermark">RADAR</div>
+          <div class="regions" id="regions">
+            <div class="region"><div class="region-name">Ярославская область</div><div class="region-status">Загрузка информации...</div></div>
+            <div class="region"><div class="region-name">Вологодская область</div><div class="region-status">Загрузка информации...</div></div>
+            <div class="region"><div class="region-name">Тверская область</div><div class="region-status">Загрузка информации...</div></div>
+            <div class="region"><div class="region-name">Ивановская область</div><div class="region-status">Загрузка информации...</div></div>
+            <div class="region"><div class="region-name">Владимирская область</div><div class="region-status">Загрузка информации...</div></div>
+            <div class="region"><div class="region-name">Московская область</div><div class="region-status">Загрузка информации...</div></div>
+          </div>
+        </div>
+        <div class="legend">
+          <div class="legend-item"><span class="legend-dot" style="background:var(--green)"></span>Нет подтверждённых сообщений</div>
+          <div class="legend-item"><span class="legend-dot" style="background:var(--yellow)"></span>Есть сообщения</div>
+          <div class="legend-item"><span class="legend-dot" style="background:var(--red)"></span>Официальное предупреждение</div>
+          <div class="legend-item"><span class="legend-dot" style="background:#8291a5"></span>Нет данных</div>
+        </div>
       </div>
     </div>
-    <div class="top-right">
-      <span class="date" id="clock">--:--</span>
-      <span class="live">СИСТЕМА АКТИВНА</span>
-    </div>
-  </header>
 
-  <main class="layout">
-    <aside class="sidebar">
-      <div class="section-label">Мониторинг</div>
-
-      <div class="tabs">
-        <button class="tab active" id="nowTab" onclick="switchTab('now')">Сейчас</button>
-        <button class="tab" id="historyTab" onclick="switchTab('history')">История</button>
+    <aside class="side">
+      <div class="stat-grid">
+        <div class="stat"><div class="stat-value" id="statPosts">—</div><div class="stat-name">Публикаций получено</div></div>
+        <div class="stat"><div class="stat-value" id="statRegions">6</div><div class="stat-name">Регионов наблюдения</div></div>
+        <div class="stat"><div class="stat-value" id="statTime">—</div><div class="stat-name">Последнее обновление</div></div>
+        <div class="stat"><div class="stat-value" id="statStatus">—</div><div class="stat-name">Состояние API</div></div>
       </div>
-
-      <div class="section-label">Сводка</div>
-      <div class="summary">
-        <div class="stat">
-          <span>РЕГИОНЫ В ОБЗОРЕ</span>
-          <strong>6</strong>
-          <small>областей</small>
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">Последние публикации</div>
+          <div class="panel-note">Telegram</div>
         </div>
-        <div class="stat">
-          <span>СООБЩЕНИЯ</span>
-          <strong id="eventCount">—</strong>
-          <small>публикаций</small>
-        </div>
-      </div>
-
-      <div class="section-label">Регионы наблюдения</div>
-      <div class="region-list" id="regions">
-        <div class="region"><div class="region-left"><i class="dot"></i>Ярославская область</div><span class="region-status">В обзоре</span></div>
-        <div class="region"><div class="region-left"><i class="dot"></i>Вологодская область</div><span class="region-status">В обзоре</span></div>
-        <div class="region"><div class="region-left"><i class="dot"></i>Тверская область</div><span class="region-status">В обзоре</span></div>
-        <div class="region"><div class="region-left"><i class="dot"></i>Ивановская область</div><span class="region-status">В обзоре</span></div>
-        <div class="region"><div class="region-left"><i class="dot"></i>Владимирская область</div><span class="region-status">В обзоре</span></div>
-        <div class="region"><div class="region-left"><i class="dot"></i>Московская область</div><span class="region-status">В обзоре</span></div>
-      </div>
-
-      <div class="section-label">Лента событий</div>
-      <div class="feed" id="feed">
-        <div class="empty">Загружаем публикации из официального канала…</div>
+        <div class="feed" id="sideFeed"><div class="empty">Загружаем публикации...</div></div>
       </div>
     </aside>
+  </div>
+</section>
 
-    <section class="map-area">
-      <div id="map"></div>
+<section class="section" id="history">
+  <div class="topline">
+    <div><h1>История событий</h1><div class="subtitle">Архив полученных публикаций</div></div>
+    <div class="history-tools">
+      <select id="historyLimit"><option value="10">10 публикаций</option><option value="20" selected>20 публикаций</option><option value="50">50 публикаций</option></select>
+    </div>
+  </div>
+  <div class="panel"><div class="feed" id="historyFeed"><div class="empty">История пока не загружена</div></div></div>
+</section>
 
-      <div class="map-top">
-        <div class="map-card">
-          <strong>Обзор регионов</strong>
-          <span>Центральная часть России</span>
-        </div>
-        <div class="map-controls">
-          <button class="map-button" onclick="resetMap()">Общий обзор</button>
-          <button class="map-button" onclick="toggleMap()">Сменить карту</button>
-        </div>
-      </div>
+<section class="section" id="feed">
+  <div class="topline">
+    <div><h1>Лента событий</h1><div class="subtitle">Публикации подключённого источника</div></div>
+    <button class="refresh" id="feedRefresh">↻ Обновить</button>
+  </div>
+  <div class="panel"><div class="feed" id="fullFeed"><div class="empty">Загрузка...</div></div></div>
+</section>
 
-      <div class="legend">
-        <b>ОБОЗНАЧЕНИЯ</b><br>
-        <span>●</span> Территория обзора<br>
-        <span>Информация</span> Публичные сообщения
-      </div>
-    </section>
-  </main>
+<section class="section" id="about">
+  <div class="topline"><div><h1>О проекте RADAR</h1><div class="subtitle">Региональная информационная система</div></div></div>
+  <div class="panel" style="padding:25px;line-height:1.8;color:#b8c5d6;font-size:13px">
+    <h2 style="color:white;font-size:18px">RADAR</h2>
+    RADAR собирает публикации подключённых информационных источников и отображает общую картину региональной информационной обстановки.
+    <br><br>
+    <b style="color:white">Источники:</b> публичные публикации Telegram.
+    <br><br>
+    <b style="color:white">Принцип отображения:</b> карта предназначена для обобщённого регионального представления. Она не отображает маршруты, координаты, траектории или предполагаемые места нахождения воздушных объектов.
+    <br><br>
+    <b style="color:white">Достоверность:</b> наличие публикации само по себе не означает подтверждения описанного события. Официальные предупреждения отображаются только при наличии соответствующего подтверждённого источника.
+  </div>
+</section>
+</main>
+
+<footer>
+  <span>RADAR · Региональная информационная система</span>
+  <span>Данные могут поступать с задержкой. Проверяйте официальные источники.</span>
+</footer>
 </div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-  const API = "https://empty-base-a808.ffdfdfd44242ddd.workers.dev/api/public";
-  const CHANNEL = "https://t.me/radar_yaroslavl_76";
+const API_URL = "https://empty-base-a808.ffdfdfd44242ddd.workers.dev/api/public";
 
-  const map = L.map("map", {
-    zoomControl:false,
-    scrollWheelZoom:true
-  }).setView([57.4, 39.1], 6);
+const REGIONS = [
+  "Ярославская область",
+  "Вологодская область",
+  "Тверская область",
+  "Ивановская область",
+  "Владимирская область",
+  "Московская область"
+];
 
-  L.control.zoom({position:"bottomleft"}).addTo(map);
+let publications = [];
+let lastData = null;
 
-  const dark = L.tileLayer(
-    "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-    { attribution:'&copy; OpenStreetMap &copy; CARTO', maxZoom:19 }
-  );
+const $ = id => document.getElementById(id);
 
-  const light = L.tileLayer(
-    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
-    { attribution:'&copy; OpenStreetMap', maxZoom:19 }
-  );
+function updateClock(){
+  $("clock").textContent = new Date().toLocaleTimeString("ru-RU");
+}
+setInterval(updateClock,1000);
+updateClock();
 
-  let isDark = true;
-  dark.addTo(map);
+document.querySelectorAll("nav button").forEach(button=>{
+  button.addEventListener("click",()=>{
+    document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+    document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+    button.classList.add("active");
+    $(button.dataset.section).classList.add("active");
+  });
+});
 
-  const bounds = [
-    [55.0, 35.0],
-    [60.2, 43.5]
-  ];
+function escapeHTML(value){
+  return String(value ?? "").replace(/[&<>"']/g,char=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+  })[char]);
+}
 
-  L.rectangle(bounds, {
-    color:"#70a7ff",
-    weight:1,
-    opacity:.45,
-    fillColor:"#70a7ff",
-    fillOpacity:.035,
-    dashArray:"5 7"
-  }).addTo(map);
+function getText(item){
+  return item.text || item.message || item.caption || item.description || "Текст публикации отсутствует";
+}
 
-  function resetMap() {
-    map.fitBounds(bounds,{padding:[35,35]});
+function getDate(item){
+  const value = item.date || item.created_at || item.published_at || item.createdAt;
+  if(!value) return "";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString("ru-RU");
+}
+
+function getLink(item){
+  if(item.url) return item.url;
+  if(item.link) return item.link;
+  if(item.message_id && item.channel){
+    return "https://t.me/"+String(item.channel).replace("@","")+"/"+item.message_id;
   }
+  return "";
+}
 
-  function toggleMap() {
-    if(isDark) {
-      map.removeLayer(dark);
-      light.addTo(map);
-    } else {
-      map.removeLayer(light);
-      dark.addTo(map);
-    }
-    isDark = !isDark;
+function renderFeed(target,items){
+  if(!items.length){
+    target.innerHTML='<div class="empty">Публикаций пока нет</div>';
+    return;
   }
+  target.innerHTML=items.map(item=>{
+    const link=getLink(item);
+    const channel=item.channel || item.source || "@radar_yaroslavl_76";
+    return `<article class="feed-item">
+      <div class="feed-meta">
+        <span class="feed-channel">${escapeHTML(channel)}</span>
+        <span class="feed-time">${escapeHTML(getDate(item))}</span>
+      </div>
+      <div class="feed-text">${escapeHTML(getText(item))}</div>
+      ${link && /^https:\/\/t\.me\//.test(link)
+        ? `<a class="feed-link" href="${escapeHTML(link)}" target="_blank" rel="noopener noreferrer">Открыть публикацию ↗</a>` : ""}
+    </article>`;
+  }).join("");
+}
 
-  function updateClock() {
-    document.getElementById("clock").textContent =
-      new Intl.DateTimeFormat("ru-RU", {
-        timeZone:"Europe/Moscow",
-        hour:"2-digit",
-        minute:"2-digit",
-        second:"2-digit"
-      }).format(new Date()) + " МСК";
+function renderRegions(items){
+  $("regions").innerHTML=REGIONS.map(name=>`
+    <div class="region" style="--region-color:#8291a5">
+      <div class="region-name">${escapeHTML(name)}</div>
+      <div class="region-status">Нет проверенных региональных данных</div>
+      <div class="region-label">Статус не установлен</div>
+    </div>
+  `).join("");
+}
+
+function extractItems(data){
+  if(Array.isArray(data)) return data;
+  if(Array.isArray(data.items)) return data.items;
+  if(Array.isArray(data.posts)) return data.posts;
+  if(Array.isArray(data.publications)) return data.publications;
+  if(Array.isArray(data.data)) return data.data;
+  return [];
+}
+
+async function loadData(){
+  const button=$("refreshBtn");
+  button.disabled=true;
+  button.textContent="Загрузка...";
+  try{
+    const response=await fetch(API_URL,{
+      method:"GET",
+      headers:{"Accept":"application/json"},
+      cache:"no-store"
+    });
+    if(!response.ok) throw new Error("HTTP "+response.status);
+    const data=await response.json();
+    if(data.ok===false) throw new Error("API вернул ошибку");
+
+    lastData=data;
+    publications=extractItems(data);
+
+    $("connectionText").textContent="API подключён";
+    $("connectionDot").style.background="var(--green)";
+    $("statPosts").textContent=publications.length;
+    $("statStatus").textContent="ONLINE";
+    $("statTime").textContent=new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
+    $("updatedAt").textContent="Обновлено "+new Date().toLocaleTimeString("ru-RU");
+    
+    renderFeed($("sideFeed"),publications.slice(0,5));
+    renderFeed($("historyFeed"),publications.slice(0,Number($("historyLimit").value)));
+    renderFeed($("fullFeed"),publications);
+    renderRegions(publications);
+  }catch(error){
+    $("connectionText").textContent="Ошибка соединения";
+    $("connectionDot").style.background="var(--red)";
+    $("statStatus").textContent="ERROR";
+    $("updatedAt").textContent="Нет актуальных данных";
+    $("sideFeed").innerHTML='<div class="empty">Не удалось загрузить публикации. Проверьте соединение и API.</div>';
+    $("historyFeed").innerHTML='<div class="empty">История временно недоступна</div>';
+    $("fullFeed").innerHTML='<div class="empty">Лента временно недоступна</div>';
+    console.error("RADAR API:",error);
+  }finally{
+    button.disabled=false;
+    button.textContent="↻ Обновить";
   }
+}
 
-  updateClock();
-  setInterval(updateClock,1000);
+$("refreshBtn").addEventListener("click",loadData);
+$("feedRefresh").addEventListener("click",loadData);
+$("historyLimit").addEventListener("change",()=>{
+  renderFeed($("historyFeed"),publications.slice(0,Number($("historyLimit").value)));
+});
 
-  let allEvents = [];
-  let currentTab = "now";
-
-  function switchTab(tab) {
-    currentTab = tab;
-    document.getElementById("nowTab").classList.toggle("active",tab==="now");
-    document.getElementById("historyTab").classList.toggle("active",tab==="history");
-    renderEvents();
-  }
-
-  function safeText(value) {
-    return String(value ?? "").replace(/[&<>"']/g,char => ({
-      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
-    })[char]);
-  }
-
-  function renderEvents() {
-    const feed = document.getElementById("feed");
-    const items = currentTab === "now" ? allEvents.slice(0,10) : allEvents;
-
-    if(!items.length) {
-      feed.innerHTML = '<div class="empty">Публичных публикаций пока нет.</div>';
-      return;
-    }
-
-    feed.innerHTML = items.map(item => {
-      const text = item.text || item.message || "Публикация без текста";
-      const date = item.date || item.created_at || item.updatedAt || "";
-      const time = date ? new Date(date).toLocaleString("ru-RU") : "";
-      return `
-        <article class="event">
-          <div class="event-head">
-            <span class="event-type">ПУБЛИКАЦИЯ</span>
-            <span class="event-time">${safeText(time)}</span>
-          </div>
-          <div class="event-text">${safeText(text)}</div>
-          <div class="event-source">Источник: Telegram · RADAR</div>
-        </article>`;
-    }).join("");
-  }
-
-  async function loadEvents() {
-    const feed = document.getElementById("feed");
-    try {
-      const response = await fetch(API,{cache:"no-store"});
-      if(!response.ok) throw new Error("HTTP "+response.status);
-
-      const data = await response.json();
-      allEvents = Array.isArray(data) ? data :
-        Array.isArray(data.items) ? data.items : [];
-
-      document.getElementById("eventCount").textContent = allEvents.length;
-      renderEvents();
-    } catch(error) {
-      if(!allEvents.length) {
-        feed.innerHTML = `
-          <div class="empty">
-            Не удалось получить публикации.<br>
-            <a href="${CHANNEL}" target="_blank" rel="noopener" style="color:#80b1ff">
-              Открыть Telegram-канал
-            </a>
-          </div>`;
-      }
-    }
-  }
-
-  loadEvents();
-  setInterval(loadEvents,60000);
+loadData();
+setInterval(loadData,60000);
 </script>
 </body>
 </html>
+```
